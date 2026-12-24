@@ -9,7 +9,7 @@
 
 set -euo pipefail
 
-BACKEND_URL="${BUG_FILING_BACKEND_URL:-http://127.0.0.1:7722}"
+BACKEND_URL="${BUG_FILING_BACKEND_URL:-http://127.0.0.1:49722}"
 PASS=0
 FAIL=0
 
