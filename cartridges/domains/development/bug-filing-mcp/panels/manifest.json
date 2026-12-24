@@ -8,7 +8,7 @@
     {
       "id": "bug-filing-engine-status",
       "title": "Filing Engine",
-      "description": "Health of the local feedback-o-tron engine intake (127.0.0.1:7722) and counts of recent research/synthesize/submit calls.",
+      "description": "Health of the local feedback-o-tron engine intake (127.0.0.1:49722) and counts of recent research/synthesize/submit calls.",
       "type": "status-indicator",
       "entrypoint": "panels/bug-filing-engine-status.js",
       "size": { "cols": 2, "rows": 1 },
