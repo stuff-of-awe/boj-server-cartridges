@@ -18,7 +18,7 @@
     "credential_source": null
   },
   "api": {
-    "base_url": "http://127.0.0.1:7722",
+    "base_url": "http://127.0.0.1:49722",
     "content_type": "application/json"
   },
   "tools": [

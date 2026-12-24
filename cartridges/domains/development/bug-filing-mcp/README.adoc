@@ -11,7 +11,7 @@ real *feedback-o-tron* engine for the autonomous bug-reporting pipeline
 *This is not `feedback-mcp`.* `feedback-mcp` is an unrelated in-memory *sentiment
 counter*. Per owner decision *D0 = new wrapping cartridge*, that cartridge is left
 untouched and this *new* cartridge wraps the real bug-filing engine. The two only
-share the `127.0.0.1:7722` placeholder port; run one backend or the other.
+use the `127.0.0.1:49722` primary port (17322 announced fallback).
 ====
 
 == What it does
@@ -61,7 +61,7 @@ catalogue claim.
 boj gateway :7700
   POST /cartridge/bug-filing-mcp/invoke {tool, arguments}
     -> bug-filing-mcp/mod.js  (Deno JS worker)
-       -> POST http://127.0.0.1:7722/api/v1/{research,synthesize,submit}_feedback
+       -> POST http://127.0.0.1:49722/api/v1/{research,synthesize,submit}_feedback
           -> feedback-o-tron Synthesis Engine + Submitter -> gh / glab / REST ...
 ----
 
@@ -80,7 +80,7 @@ Run the feedback-o-tron engine with its HTTP intake enabled:
 
 [source,sh]
 ----
-FEEDBACK_A_TRON_HTTP=1 feedback-a-tron        # listens on 127.0.0.1:7722
+FEEDBACK_A_TRON_HTTP=1 feedback-a-tron        # listens on 127.0.0.1:49722 (17322 if occupied, announced loudly)
 # override: FEEDBACK_A_TRON_HTTP_PORT, FEEDBACK_A_TRON_HTTP_BIND
 ----
 

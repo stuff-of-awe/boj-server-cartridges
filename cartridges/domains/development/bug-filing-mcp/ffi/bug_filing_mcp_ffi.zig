@@ -19,7 +19,7 @@ const CARTRIDGE_VERSION_PTR: [*:0]const u8 = "0.2.0";
 
 const DELEGATION_BODY =
     "{\"result\":{\"status\":\"delegated\",\"transport\":\"http\"," ++
-    "\"backend\":\"http://127.0.0.1:7722\"," ++
+    "\"backend\":\"http://127.0.0.1:49722\"," ++
     "\"hint\":\"invoke via mod.js (Deno worker); start the engine with FEEDBACK_A_TRON_HTTP=1\"}}";
 
 pub export fn boj_cartridge_init() callconv(.c) c_int {
