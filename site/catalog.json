@@ -1,6 +1,6 @@
 {
   "schema": "boj-site-catalog/v1",
-  "generated": "2026-11-30",
+  "generated": "2026-12-25",
   "registry": "https://github.com/hyperpolymath/boj-server-cartridges",
   "cartridges": [
     {
@@ -1377,6 +1377,24 @@
       "group": "cross-cutting",
       "bucket": "agentic",
       "path": "cartridges/cross-cutting/agentic/local-coord-mcp"
+    },
+    {
+      "name": "local-files-mcp",
+      "version": "0.1.0",
+      "description": "Read files in folders the operator has named: list a folder, read a file, search names, search text. Read only, no commands, no network. Off until LOCAL_FILES_ROOTS names a folder. Secret files and links are never opened. Needs Linux 5.6 or later.",
+      "tier": "Shield",
+      "domain": "utilities",
+      "category": "domain",
+      "protocols": [
+        "MCP",
+        "REST"
+      ],
+      "auth": "api-key",
+      "toolCount": 5,
+      "available": false,
+      "group": "domains",
+      "bucket": "utilities",
+      "path": "cartridges/domains/utilities/local-files-mcp"
     },
     {
       "name": "local-memory-mcp",

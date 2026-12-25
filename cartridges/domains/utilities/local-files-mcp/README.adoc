@@ -1,0 +1,86 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+= local-files-mcp
+
+Lets an AI read files in folders you name, and nothing else. It cannot write,
+run a program or use the network. It is off until you name a folder.
+
+== Turn it on
+
+Set `LOCAL_FILES_ROOTS` for the host: a short name, `=`, and the whole path.
+Put `:` between several.
+
+[source,bash]
+----
+LOCAL_FILES_ROOTS='work=/home/me/work:notes=/home/me/notes'
+----
+
+One mistake in the setting closes everything. System folders, a whole home, a
+whole drive and key stores are refused. Clear the setting to turn it off.
+
+== Tools
+
+[cols="1,3"]
+|===
+| `local_files_status` | Is it on, and which folders can be used
+| `list_folder` | Names, kinds and sizes, 500 at a time
+| `read_file` | UTF-8 text, up to 48 KiB at a time, from a file of any size
+| `search_names` | Files and folders whose name contains some text
+| `search_text` | Lines that contain some text
+|===
+
+Searches look for plain text, not patterns. They stop at 200 results or 20
+seconds, and say so.
+
+== What protects you
+
+* *Only the named folder.* The caller gives a path inside it. The Linux call
+  `openat2` refuses `..`, absolute paths, links and other mounted file systems
+  in the same step that opens the file. If the system lacks it, nothing opens.
+* *No gap to swap a file in.* The last check is made on the open file, and that
+  same open file is read.
+* *Secret files stay shut.* `.env`, `.ssh`, `.git`, `.config`, key files, browser profiles,
+  password stores and more, in any mix of capitals: `ffi/policy.zig` has the
+  list. They are left out of listings and searches too.
+* *No second names.* A file with another name (a hard link) is refused, since
+  that name could be a secret. So is any spelling the folder does not list, such
+  as `CREDEN~1.JSO` on a Windows drive.
+
+== What it does not do
+
+* It knows secrets by name, not by content. A password in `notes.txt` can be
+  read. Choose the folder with care.
+* Whatever is read goes to the AI's company. Text in a file can also mislead the AI.
+* Files with hard links are skipped. Some package managers make them, so parts
+  of `node_modules` may be missing from a search.
+* The host passes a call's arguments on a command line, so other users of the
+  same computer can see paths and search words while a call runs.
+* There is no log of what was read.
+* Linux only, version 5.6 or later. Tried on 6.18, not yet under WSL.
+
+== Layers
+
+* `abi/`: Idris2. Proves the permission table: off by default, a protected name
+  never opens, and opening needs all five facts. It does not prove the Zig code.
+* `ffi/`: Zig. `policy.zig` has the rules, `beneath.zig` the kernel calls,
+  `local_files_ffi.zig` the tools. A test compares all 32 rows with the table
+  that the proof prints.
+* No `adapter/`. An adapter is a network listener, and this has none.
+
+The manifest gives `api-key` as its auth method although there is no key. The
+host takes `none` to mean that anyone may call; with any other value, only
+callers on the same computer may.
+
+== Tests
+
+[source,bash]
+----
+(cd ffi && zig build && zig build test)
+(cd abi && idris2 --typecheck local_files_mcp.ipkg)
+BOJ_INVOKE_CLI=/path/to/boj-invoke IDRIS2=idris2 tests/integration_test.sh
+BOJ_INVOKE_CLI=/path/to/boj-invoke tests/broken_copies.sh
+----
+
+The last one breaks one safeguard at a time in a throwaway copy, and checks that
+the right test fails. The integration test says what it could not run: the mount
+and Windows short-name checks need root, `ntfs-3g` and `setfattr`.
