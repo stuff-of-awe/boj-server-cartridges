@@ -1,0 +1,82 @@
+{
+  "$schema": "https://hyperpolymath.dev/standards/cartridges/cartridge-v1.json",
+  "spdx": "MPL-2.0",
+  "copyright": "Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>",
+  "name": "local-files-mcp",
+  "version": "0.1.0",
+  "description": "Read files in folders the operator has named: list a folder, read a file, search names, search text. Read only, no commands, no network. Off until LOCAL_FILES_ROOTS names a folder. Secret files and links are never opened. Needs Linux 5.6 or later.",
+  "domain": "utilities",
+  "category": "domain",
+  "tier": "Shield",
+  "protocols": ["MCP", "REST"],
+  "auth": { "method": "api-key", "env_var": null, "credential_source": null },
+  "api": { "base_url": "local://local-files-mcp", "content_type": "application/json" },
+  "ffi": {
+    "so_path": "ffi/zig-out/lib/liblocal_files_mcp.so",
+    "abi_version": "ADR-0006",
+    "symbols": ["boj_cartridge_init", "boj_cartridge_deinit", "boj_cartridge_name", "boj_cartridge_version", "boj_cartridge_invoke"]
+  },
+  "available": false,
+  "tools": [
+    {
+      "name": "local_files_status",
+      "description": "Say whether this cartridge is on, and which named folders can be used.",
+      "inputSchema": { "type": "object", "properties": {}, "required": [] }
+    },
+    {
+      "name": "list_folder",
+      "description": "List a folder in name order, up to 500 entries. If next_after is not null, call again with it as after. Secret files are left out and counted.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": { "type": "string", "description": "Name of the folder, from local_files_status" },
+          "path": { "type": "string", "description": "Path inside it, such as src/lib (default: the folder itself)" },
+          "after": { "type": "string", "description": "List only names after this one" }
+        },
+        "required": ["folder"]
+      }
+    },
+    {
+      "name": "read_file",
+      "description": "Read UTF-8 text from a file. If next_offset is not null there is more: call again with it as offset.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": { "type": "string", "description": "Name of the folder, from local_files_status" },
+          "path": { "type": "string", "description": "Path of the file inside it" },
+          "offset": { "type": "integer", "minimum": 0, "description": "Byte to start at (default 0)" },
+          "max_bytes": { "type": "integer", "minimum": 4, "maximum": 49152, "description": "Most bytes to return (default 32768)" }
+        },
+        "required": ["folder", "path"]
+      }
+    },
+    {
+      "name": "search_names",
+      "description": "Find files and folders whose name contains some text, in a folder and everything below it. At most 200 results or 20 seconds; stopped_early says which limit was met.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": { "type": "string", "description": "Name of the folder, from local_files_status" },
+          "path": { "type": "string", "description": "Where inside it to start (default: the folder itself)" },
+          "query": { "type": "string", "minLength": 1, "maxLength": 256, "description": "Plain text, not a pattern" },
+          "ignore_case": { "type": "boolean", "description": "Treat A-Z and a-z alike (default false)" }
+        },
+        "required": ["folder", "query"]
+      }
+    },
+    {
+      "name": "search_text",
+      "description": "Find lines that contain some text, in the files of a folder and everything below it. At most 200 results or 20 seconds; stopped_early says which limit was met.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "folder": { "type": "string", "description": "Name of the folder, from local_files_status" },
+          "path": { "type": "string", "description": "Where inside it to start (default: the folder itself)" },
+          "query": { "type": "string", "minLength": 1, "maxLength": 256, "description": "Plain text within one line, not a pattern" },
+          "ignore_case": { "type": "boolean", "description": "Treat A-Z and a-z alike (default false)" }
+        },
+        "required": ["folder", "query"]
+      }
+    }
+  ]
+}
