@@ -14,6 +14,7 @@
 // of any other return code, so this is the only way the caller sees the reason.
 
 const std = @import("std");
+const builtin = @import("builtin");
 pub const shim = @import("cartridge_shim.zig");
 pub const policy = @import("policy.zig");
 pub const beneath = @import("beneath.zig");
@@ -63,6 +64,10 @@ const Opened = struct { fd: i32, size: u64 };
 const Access = union(enum) { opened: Opened, refused: Refusal };
 const Spelling = enum { from_caller, from_listing };
 
+/// Only in the tests: lets them change the folder at the worst moment, just
+/// before the open. Everything checked earlier is out of date by then.
+pub var worst_moment: ?*const fn () void = null;
+
 /// The one way to a file or folder. `rel` comes from the caller, or from a
 /// listing made a moment ago. The last check is on the open file itself, and
 /// the same open file is then read, so nothing can be swapped in between.
@@ -74,6 +79,7 @@ fn openChecked(root: i32, rel: []const u8, want: beneath.Kind, spelling: Spellin
         const same = beneath.spelledAsListed(root, rel) catch |e| return .{ .refused = openFailure(e) };
         if (!same) return .{ .refused = openFailure(error.NotFound) };
     }
+    if (builtin.is_test) if (worst_moment) |change| change();
     const fd = beneath.open(root, rel, want == .folder) catch |e| return .{ .refused = openFailure(e) };
     const st = beneath.stat(fd) orelse {
         beneath.close(fd);

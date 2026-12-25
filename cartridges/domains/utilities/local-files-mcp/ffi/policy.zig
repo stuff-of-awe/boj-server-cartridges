@@ -60,8 +60,8 @@ pub fn isUnder(root: []const u8, path: []const u8) bool {
 pub fn tooWide(real: []const u8, home: ?[]const u8) bool {
     if (home) |h| if (isUnder(real, h)) return true;
     for ([_][]const u8{
-        "/bin", "/boot", "/dev", "/etc", "/lib", "/lib32", "/lib64", "/opt", "/proc",
-        "/root", "/run", "/sbin", "/sys", "/usr", "/var",
+        "/bin",  "/boot", "/dev",  "/etc", "/lib", "/lib32", "/lib64", "/opt", "/proc",
+        "/root", "/run",  "/sbin", "/sys", "/usr", "/var",
     }) |p| if (isUnder(p, real)) return true;
     if (hasProtected(real[1..])) return true;
     var parts: [6][]const u8 = undefined;
@@ -72,6 +72,8 @@ pub fn tooWide(real: []const u8, home: ?[]const u8) bool {
     };
     if (n < 2) return true; // "/", "/home", "/tmp", "/srv"
     if (std.mem.eql(u8, parts[0], "home")) return n < 3;
+    // Folders that WSL shares between all its systems, with their control sockets.
+    if (std.mem.eql(u8, parts[0], "mnt") and (std.mem.eql(u8, parts[1], "wsl") or std.mem.eql(u8, parts[1], "wslg"))) return true;
     // A Windows drive under WSL: the drive, its Windows folders, Users, and each home.
     if (std.mem.eql(u8, parts[0], "mnt") and parts[1].len == 1) {
         if (n < 3) return true;
@@ -103,17 +105,48 @@ pub fn relativeOk(path: []const u8) bool {
 /// matches, in any mix of capitals, closes the whole path. This knows names,
 /// not contents: a password inside notes.txt is not protected.
 const PROTECTED = [_][]const u8{
-    ".ssh",         ".gnupg",       ".aws",             ".azure",       ".kube",
-    ".docker",      ".mozilla",     ".password-store",  "gcloud",       "user data",
-    "firefox",      "keyrings",     ".doors",           ".git", // .git/config can hold a token
-    ".env",         ".env.*",       "*.env",            ".envrc",       ".netrc",
-    "_netrc",       ".npmrc",       ".git-credentials", ".pypirc",      ".pgpass",
-    ".my.cnf",      ".htpasswd",    ".vault-token",     ".*_history",   "*.kdbx",
-    "*.pem",        "*.key",        "*.pfx",            "*.p12",        "*.ppk",
-    "*.jks",        "*.keystore",   "*.gpg",            "*.ovpn",       "*.tfstate",
-    "*.tfstate.*",  "*.tfvars",     "id_rsa*",          "id_ed25519*",  "id_ecdsa*",
-    "id_dsa*",      "credentials",  "credentials.json", "credentials.toml", "secrets.json",
-    "secrets.toml", "secrets.yaml", "secrets.yml",
+    ".ssh",    ".gnupg",   ".aws",            ".azure", ".kube",
+    ".docker", ".mozilla", ".password-store", "gcloud", "user data",
+    "firefox", "keyrings", ".doors", ".config", // gh and others keep tokens there
+    ".git", // so can .git/config
+    ".env",
+    ".env.*",
+    "*.env",
+    ".envrc",
+    ".netrc",
+    "_netrc",
+    ".npmrc",
+    ".git-credentials",
+    ".pypirc",
+    ".pgpass",
+    ".my.cnf",
+    ".htpasswd",
+    ".vault-token",
+    ".*_history",
+    "*.kdbx",
+    "*.pem",
+    "*.key",
+    "*.pfx",
+    "*.p12",
+    "*.ppk",
+    "*.jks",
+    "*.keystore",
+    "*.gpg",
+    "*.ovpn",
+    "*.tfstate",
+    "*.tfstate.*",
+    "*.tfvars",
+    "id_rsa*",
+    "id_ed25519*",
+    "id_ecdsa*",
+    "id_dsa*",
+    "credentials",
+    "credentials.json",
+    "credentials.toml",
+    "secrets.json",
+    "secrets.toml",
+    "secrets.yaml",
+    "secrets.yml",
 };
 
 /// Match `name` against a lower-case pattern in which `*` stands for any run.
@@ -198,10 +231,10 @@ test "parseFolders: off when empty, and one bad entry spoils all" {
 test "tooWide: systems, homes and drives are refused, a project folder is not" {
     const home = "/home/me";
     for ([_][]const u8{
-        "/",                 "/home",           "/home/me",          "/home/other",           "/tmp",          "/etc/ssl",
-        "/usr/share/doc",    "/proc/self",      "/root/work",        "/home/me/.ssh",         "/home/me/.aws/x",
-        "/mnt/c",            "/mnt/c/Users",    "/mnt/c/Users/me",   "/mnt/c/users/me/appdata/Local", "/mnt/c/Windows/System32",
-        "/var/lib/x",
+        "/",                 "/home",               "/home/me",                      "/home/other",             "/tmp",            "/etc/ssl",
+        "/usr/share/doc",    "/proc/self",          "/root/work",                    "/home/me/.ssh",           "/home/me/.aws/x", "/mnt/c",
+        "/mnt/c/Users",      "/mnt/c/Users/me",     "/mnt/c/users/me/appdata/Local", "/mnt/c/Windows/System32", "/var/lib/x",      "/mnt/wsl/x",
+        "/mnt/wslg/runtime", "/home/me/.config/gh",
     }) |p| testing.expect(tooWide(p, home)) catch |e| {
         std.debug.print("not refused: {s}\n", .{p});
         return e;
@@ -219,8 +252,8 @@ test "relativeOk" {
 
 test "isProtected: any capitals, copies made by editors, and no more than that" {
     for ([_][]const u8{
-        ".env",      ".ENV",      ".env.local", "prod.env",   ".Ssh",         "ID_RSA_old",  "site.pem", "site.PEM~", ".site.pem.swp",
-        "#.env#",    ".env.bak",  ".git",       "User Data",  ".bash_history", "x.tfstate.1", "a.kdbx",   ".site.key.bak~",
+        ".env",   ".ENV",     ".env.local", "prod.env",  ".Ssh",          "ID_RSA_old",  "site.pem", "site.PEM~",      ".site.pem.swp",
+        "#.env#", ".env.bak", ".git",       "User Data", ".bash_history", "x.tfstate.1", "a.kdbx",   ".site.key.bak~", ".Config",
     }) |n| testing.expect(isProtected(n)) catch |e| {
         std.debug.print("not protected: {s}\n", .{n});
         return e;

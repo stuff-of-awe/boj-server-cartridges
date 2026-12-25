@@ -156,8 +156,8 @@ test "no way out by dot-dot or by an absolute path" {
     var w = try World.init();
     defer w.deinit();
     for ([_][]const u8{
-        "../out/secret.txt", "sub/../../out/secret.txt", "sub/../a.txt", "./a.txt", "..", "a.txt/..", "//a.txt", "sub//b.txt", "a.txt/", "a.txt\x00.png",
-        try w.at("out/secret.txt"), try w.at("in/a.txt"), "/etc/passwd", "/proc/self/environ",
+        "../out/secret.txt",        "sub/../../out/secret.txt", "sub/../a.txt", "./a.txt",            "..", "a.txt/..", "//a.txt", "sub//b.txt", "a.txt/", "a.txt\x00.png",
+        try w.at("out/secret.txt"), try w.at("in/a.txt"),       "/etc/passwd",  "/proc/self/environ",
     }) |p| {
         try w.refused(p, "outside");
         const args = try std.json.Stringify.valueAlloc(w.arena.allocator(), .{ .folder = "work", .path = p }, .{});
@@ -390,6 +390,38 @@ test "a path deeper than the kernel allows is skipped, not followed for ever" {
     try has(try w.call("search_text", "{\"folder\":\"work\",\"query\":\"inside\"}"), "\"unreadable\":1");
 }
 
+var swap_x: [:0]const u8 = "";
+var swap_y: [:0]const u8 = "";
+
+fn swapOnce() void {
+    main.worst_moment = null;
+    _ = linux.renameat2(linux.AT.FDCWD, swap_x, linux.AT.FDCWD, swap_y, .{ .EXCHANGE = true });
+}
+
+test "a swap at the worst moment: every check is over, the file is not yet open" {
+    var w = try World.init();
+    defer w.deinit();
+    defer main.worst_moment = null;
+    try w.link(try w.at("out/secret.txt"), "in/a-link");
+    try w.hardLink("in/.env", "in/second-name");
+    try w.dir("in/a-folder");
+    swap_x = try w.at("in/a.txt");
+    for ([_]struct { []const u8, []const u8 }{ .{ "in/a-link", "outside" }, .{ "in/second-name", "not_plain" }, .{ "in/a-folder", "not_plain" } }) |c| {
+        swap_y = try w.at(c[0]);
+        main.worst_moment = swapOnce;
+        try w.refused("a.txt", c[1]);
+        try testing.expect(main.worst_moment == null); // the swap did happen
+        swapOnce(); // and back
+        try has(try w.readPath("a.txt"), "inside two");
+    }
+    try w.put("out/b.txt", OUT);
+    try w.link("../out", "in/a-link-to-out");
+    swap_x = try w.at("in/sub");
+    swap_y = try w.at("in/a-link-to-out");
+    main.worst_moment = swapOnce;
+    try w.refused("sub/b.txt", "outside");
+}
+
 /// Swaps two names over and over until told to stop.
 const Swapper = struct {
     x: [:0]const u8,
@@ -460,8 +492,8 @@ test "the calling convention: names, unknown tools, bad JSON, extra arguments, s
     try testing.expectEqual(shim.RC_BUFFER_TOO_SMALL, main.boj_cartridge_invoke("local_files_status", null, &buf, &len));
     try testing.expect(len > 4);
     for ([_][]const u8{
-        "{}",                                                    "{\"folder\":\"work\"}",
-        "{\"folder\":1,\"path\":\"a.txt\"}",                     "{\"folder\":\"work\",\"path\":[\"a.txt\"]}",
+        "{}",                                                     "{\"folder\":\"work\"}",
+        "{\"folder\":1,\"path\":\"a.txt\"}",                      "{\"folder\":\"work\",\"path\":[\"a.txt\"]}",
         "{\"folder\":\"work\",\"path\":\"a.txt\",\"sudo\":true}", "{\"folder\":\"work\",\"path\":\"\"}",
     }) |args| try has(try w.call("read_file", args), "\"error\":\"bad_arguments\"");
     for ([_][]const u8{ "\"\"", "\"a\\nb\"", "\"a\\u0000\"", "\"" ++ "q" ** 257 ++ "\"", "7" }) |q|

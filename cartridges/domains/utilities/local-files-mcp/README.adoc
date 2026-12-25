@@ -39,7 +39,7 @@ seconds, and say so.
   in the same step that opens the file. If the system lacks it, nothing opens.
 * *No gap to swap a file in.* The last check is made on the open file, and that
   same open file is read.
-* *Secret files stay shut.* `.env`, `.ssh`, `.git`, key files, browser profiles,
+* *Secret files stay shut.* `.env`, `.ssh`, `.git`, `.config`, key files, browser profiles,
   password stores and more, in any mix of capitals: `ffi/policy.zig` has the
   list. They are left out of listings and searches too.
 * *No second names.* A file with another name (a hard link) is refused, since

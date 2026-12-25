@@ -47,7 +47,7 @@ pub fn open(root: i32, rel: []const u8, directory: bool) OpenError!i32 {
     };
     var tries: usize = 0;
     while (true) : (tries += 1) {
-        const rc = linux.syscall4(.openat2, @bitCast(@as(isize, root)), @intFromPtr(path.ptr), @intFromPtr(&how), @sizeOf(How));
+        const rc = linux.syscall4(.openat2, @intCast(root), @intFromPtr(path.ptr), @intFromPtr(&how), @sizeOf(How));
         // AGAIN: something was being renamed meanwhile and the kernel could not be sure.
         const e = linux.errno(rc);
         if ((e == .AGAIN or e == .INTR) and tries < 16) continue;
@@ -135,7 +135,7 @@ pub const Entries = struct {
                 e.pos = 0;
                 e.len = rc;
             }
-            const d: *align(1) const linux.dirent64 = @ptrCast(&e.buf[e.pos]);
+            const d = std.mem.bytesToValue(linux.dirent64, e.buf[e.pos..][0..@sizeOf(linux.dirent64)]);
             const at = e.pos + @offsetOf(linux.dirent64, "name");
             e.pos += d.reclen;
             const name = std.mem.sliceTo(e.buf[at..e.pos], 0);

@@ -18,7 +18,7 @@ cat >"$work/list" <<'LIST'
 beneath.zig|s/\.resolve = .*/.resolve = RESOLVE_BENEATH | RESOLVE_NO_XDEV,/|no way out by a link
 beneath.zig|s/\.resolve = .*/.resolve = 0,/|no way out by a link
 beneath.zig|s/return check(rc);$/if (check(rc)) |fd| { close(fd); } else |x| return x; return check(linux.openat(root, path, @bitCast(@as(u32, @truncate(how.flags))), 0));/|a file swapped for a link
-local_files_ffi.zig|s/^    const fd = beneath\.open(root, rel, want/    const early = if (rel.len > 0) beneath.statEntry(root, rel) else null;\n&/;s/= beneath\.stat(fd) orelse {/= early orelse beneath.stat(fd) orelse {/|swapped for a link, or for a secret's second name
+local_files_ffi.zig|s/^    if (builtin\.is_test) if (worst_moment)/    const early = if (rel.len > 0) beneath.statEntry(root, rel) else null;\n&/;s/= beneath\.stat(fd) orelse {/= early orelse beneath.stat(fd) orelse {/|a swap at the worst moment
 policy.zig|s/^pub fn relativeOk(path: \[\]const u8) bool {/&\n    if (path.len < MAX_PATH) return true;/|no way out by dot-dot
 policy.zig|s/^pub fn isProtected(name: \[\]const u8) bool {/&\n    if (name.len > 0) return false;/|secret files are not read
 policy.zig|s/glob(p, name) or glob(p, bare)/std.mem.eql(u8, p, name) or bare.len == 0/|secret files are not read
@@ -63,8 +63,10 @@ try() { # number line
     fi
     # A copy that does not compile proves nothing.
     if ! grep -q 'compile test.* success' "$d/log"; then echo "NOT COMPILED $1 $file: $change"; grep -m3 'error:' "$d/log"; return 1; fi
-    if ! grep -E "^error: '" "$d/log" | grep -qF -- "$want"; then
-        echo "WRONG TEST   $1 $file: wanted '$want', got:"; grep -E "^error: '" "$d/log"; return 1
+    local failed
+    failed=$(grep -E "^error: '" "$d/log" || true)
+    if [[ $failed != *"$want"* ]]; then
+        echo "WRONG TEST   $1 $file: wanted '$want', got:"; echo "$failed"; return 1
     fi
     echo "noticed      $1 $file: $want"
     rm -rf "$d"
