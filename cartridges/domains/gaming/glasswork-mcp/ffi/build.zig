@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: MPL-2.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+
+// glasswork-mcp — Zig FFI build configuration (Zig 0.15+).
+const std = @import("std");
+
+pub fn build(b: *std.Build) void {
+    const target = b.standardTargetOptions(.{});
+    const optimize = b.standardOptimizeOption(.{});
+
+    const shim_mod = b.addModule("cartridge_shim", .{
+        .root_source_file = b.path("cartridge_shim.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+
+    const glasswork_mod = b.addModule("glasswork_ffi", .{
+        .root_source_file = b.path("glasswork_ffi.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    glasswork_mod.addImport("cartridge_shim", shim_mod);
+
+    const tests = b.addTest(.{ .root_module = glasswork_mod });
+    const run_tests = b.addRunArtifact(tests);
+    const test_step = b.step("test", "Run glasswork-mcp FFI tests");
+    test_step.dependOn(&run_tests.step);
+
+    const lib_mod = b.createModule(.{
+        .root_source_file = b.path("glasswork_ffi.zig"),
+        .target = target,
+        .optimize = optimize,
+    });
+    lib_mod.addImport("cartridge_shim", shim_mod);
+
+    const lib = b.addLibrary(.{
+        .name = "glasswork_mcp",
+        .root_module = lib_mod,
+        .linkage = .dynamic,
+    });
+    b.installArtifact(lib);
+
+    const lib_step = b.step("lib", "Build shared library");
+    lib_step.dependOn(&lib.step);
+}
