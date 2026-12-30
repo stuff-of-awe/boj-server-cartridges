@@ -1,0 +1,52 @@
+{
+  "$schema": "https://panll.dev/schemas/panel-manifest/v1.json",
+  "spdx": "MPL-2.0",
+  "cartridge": "glasswork-mcp",
+  "domain": "gaming",
+  "version": "0.1.0",
+  "panels": [
+    {
+      "id": "glasswork-wcag",
+      "title": "Glasswork WCAG Report",
+      "description": "Per-facility WCAG contrast against the glass background, Adobe Color style",
+      "type": "metric",
+      "data_source": {
+        "endpoint": "/cartridge/glasswork-mcp/invoke",
+        "method": "POST",
+        "body": {
+          "tool": "glasswork_wcag_report"
+        },
+        "refresh_interval_ms": 5000
+      },
+      "widgets": [
+        {
+          "type": "counter",
+          "field": "facilities",
+          "label": "Facilities",
+          "icon": "eye"
+        }
+      ]
+    },
+    {
+      "id": "glasswork-state",
+      "title": "Glasswork Parameters",
+      "description": "Boundary, contrast, glow, dimness and opacity with receipt log",
+      "type": "status-indicator",
+      "data_source": {
+        "endpoint": "/cartridge/glasswork-mcp/invoke",
+        "method": "POST",
+        "body": {
+          "tool": "glasswork_get_state"
+        },
+        "refresh_interval_ms": 5000
+      },
+      "widgets": [
+        {
+          "type": "text",
+          "field": "vision",
+          "label": "Vision simulation"
+        }
+      ]
+    }
+  ]
+}
