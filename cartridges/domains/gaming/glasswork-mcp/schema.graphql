@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: MPL-2.0
+# Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+#
+# Glasswork creative-exchange cartridge: GraphQL surface.
+# Every manipulation is one typed, granular field. No free-form blobs.
+# Beyond plain GraphQL: the same operations form a typed command log
+# with receipts, so any sequence of manipulations can be replayed,
+# diffed and undone. Executed by the glasswork_graphql tool in mod.js
+# for the named fields below; subscriptions need a host transport.
+
+scalar Ratio        # 0.0 .. 1.0, validated
+scalar ContrastRatio # >= 1.0
+
+enum Facility {
+  SOLAR_PLANT CYCLE_REGISTRY BACTERIVORE_AGENCY RIBOSOME_UNIVERSITY
+  CELL_INTERIOR GOLGI_BOUTIQUE DETRITUS_CORP LABOUR_EXCHANGE
+  QUORUM_RIFT GYM_AND_SPA PHAGOSOME_DINER
+}
+
+enum Scope { ALL FACILITY }
+
+enum VisionKind { NORMAL PROTANOPIA DEUTERANOPIA TRITANOPIA ACHROMATOPSIA }
+
+enum WcagLevel { GRAPHICS_3_TO_1 AA_4_5_TO_1 AAA_7_TO_1 }
+
+type Applied {
+  applied: Boolean!
+  receipt: ID!          # content hash of the command, for replay/undo
+  state: GlassworkState!
+}
+
+type FacilityState {
+  facility: Facility!
+  colour: String!       # hex, after manipulation
+  contrastAgainstBackground: ContrastRatio!
+  passes(level: WcagLevel!): Boolean!
+}
+
+type GlassworkState {
+  boundarySharpness: Ratio!
+  colourContrast: Ratio!
+  phaseGradientGlow: Ratio!
+  dimnessLift: Ratio!
+  glassOpacity: Ratio!
+  vision: VisionKind!
+  facilities: [FacilityState!]!
+}
+
+type Query {
+  glasswork: GlassworkState!
+  wcagReport(level: WcagLevel = AA_4_5_TO_1): [FacilityState!]!
+  commandLog(after: ID): [String!]!   # receipts, oldest first
+}
+
+type Mutation {
+  setBoundarySharpness(scope: Scope = ALL, facility: Facility, value: Ratio!): Applied!
+  setColourContrast(scope: Scope = ALL, facility: Facility, value: Ratio!): Applied!
+  setPhaseGradientGlow(scope: Scope = ALL, facility: Facility, value: Ratio!): Applied!
+  setDimnessLift(scope: Scope = ALL, facility: Facility, value: Ratio!): Applied!
+  setGlassOpacity(scope: Scope = ALL, facility: Facility, value: Ratio!): Applied!
+  setFacilityColour(facility: Facility!, hex: String!): Applied!
+  simulateVision(kind: VisionKind!): Applied!
+  autoFixContrast(level: WcagLevel = AA_4_5_TO_1, scope: Scope = ALL, facility: Facility): Applied!
+  undo(receipt: ID!): Applied!
+  reset: Applied!
+}
+
+type Subscription {
+  # Creative exchange: collaborators watch manipulations land live,
+  # each with its receipt, so two people can explore one set together.
+  glassworkChanged: Applied!
+}
