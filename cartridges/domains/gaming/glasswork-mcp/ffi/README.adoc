@@ -1,0 +1,18 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+= glasswork-mcp FFI (Zig)
+
+C-ABI layer: ADR-0006 five-symbol dispatch, per-mille parameter state
+with refusal (not clamping) outside 0..1000, and WCAG contrast
+arithmetic in per-cent. Full creative-exchange logic lives in
+`../mod.js`.
+
+[source,bash]
+----
+zig build
+zig build test
+----
+
+Note: `cartridge_shim.zig` here was written from the ADR-0006 contract
+and is expected to be synced byte-identical to the canonical shim with
+`tools/sync_cartridge_shim.sh` before merge.
