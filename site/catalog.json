@@ -6,7 +6,7 @@
     {
       "name": "007-mcp",
       "version": "0.1.0",
-      "description": "007 agent meta-language cartridge — exposes the full oo7 CLI surface (parse/run/trace/build/test/lint/verify/contractile verbs/canonical-proof-suite/groove/self-assess) plus on-enter and on-exit lifecycle hooks that register the session as a coord peer, load the 6a2 methodology pack (STATE, META, ECOSYSTEM, AGENTIC, NEUROSYM, PLAYBOOK), and perform drift checks on exit.",
+      "description": "007 agent meta-language cartridge \u2014 exposes the full oo7 CLI surface (parse/run/trace/build/test/lint/verify/contractile verbs/canonical-proof-suite/groove/self-assess) plus on-enter and on-exit lifecycle hooks that register the session as a coord peer, load the 6a2 methodology pack (STATE, META, ECOSYSTEM, AGENTIC, NEUROSYM, PLAYBOOK), and perform drift checks on exit.",
       "tier": "Ayo",
       "domain": "dezig",
       "category": "domain",
@@ -24,7 +24,7 @@
     {
       "name": "academic-workflow-mcp",
       "version": "1.0.0",
-      "description": "Academic workflow — Zotero integration, citations, paper review",
+      "description": "Academic workflow \u2014 Zotero integration, citations, paper review",
       "tier": "Ayo",
       "domain": "Research",
       "category": "domain",
@@ -149,7 +149,7 @@
     {
       "name": "bofig-mcp",
       "version": "1.0.0",
-      "description": "Bofig Cartridge — Evidence graph query tools for investigative workflows",
+      "description": "Bofig Cartridge \u2014 Evidence graph query tools for investigative workflows",
       "tier": "Ayo",
       "domain": "Research",
       "category": "domain",
@@ -166,7 +166,7 @@
     {
       "name": "boj-health-mcp",
       "version": "0.1.0",
-      "description": "BoJ server self-health cartridge — status, ping, and uptime queries. Self-contained Zig FFI (.so) reference implementation: no external services required.",
+      "description": "BoJ server self-health cartridge \u2014 status, ping, and uptime queries. Self-contained Zig FFI (.so) reference implementation: no external services required.",
       "tier": "Ayo",
       "domain": "infrastructure",
       "category": "cross-cutting",
@@ -273,7 +273,7 @@
     {
       "name": "chromadb-mcp",
       "version": "0.1.0",
-      "description": "Chroma vector DB — embedded (local persistent) or client/server; LLM-app-focused; metadata + document storage alongside vectors.",
+      "description": "Chroma vector DB \u2014 embedded (local persistent) or client/server; LLM-app-focused; metadata + document storage alongside vectors.",
       "tier": "Teranga",
       "domain": "vector",
       "category": "domain",
@@ -291,7 +291,7 @@
     {
       "name": "cicd-squabbler-mcp",
       "version": "0.1.0",
-      "description": "cicd-squabbler — the CI/CD gate fighter (squabble != bypass). Diagnoses a stuck branch-protection gate and plans legitimate moves: self-win CI-config fixes, escalations to specialist experts, and owner assignments. Proxies to the squabble-app loopback backend.",
+      "description": "cicd-squabbler \u2014 the CI/CD gate fighter (squabble != bypass). Diagnoses a stuck branch-protection gate and plans legitimate moves: self-win CI-config fixes, escalations to specialist experts, and owner assignments. Proxies to the squabble-app loopback backend.",
       "tier": "Ayo",
       "domain": "ci",
       "category": "domain",
@@ -666,7 +666,7 @@
     {
       "name": "dns-shield-mcp",
       "version": "0.1.0",
-      "description": "DNS security shield — DoQ, DoH, DNSSEC, CAA",
+      "description": "DNS security shield \u2014 DoQ, DoH, DNSSEC, CAA",
       "tier": "Ayo",
       "domain": "security",
       "category": "domain",
@@ -737,7 +737,7 @@
     {
       "name": "elevenlabs-mcp",
       "version": "0.1.0",
-      "description": "Text-to-speech via ElevenLabs API — high-quality voices, multilingual, voice cloning (premium tier), streaming output.",
+      "description": "Text-to-speech via ElevenLabs API \u2014 high-quality voices, multilingual, voice cloning (premium tier), streaming output.",
       "tier": "Teranga",
       "domain": "multimodal",
       "category": "domain",
@@ -755,7 +755,7 @@
     {
       "name": "ephapax-mcp",
       "version": "1.0.0",
-      "description": "Ephapax Cartridge — Proof-compiler query tools for formal verification workflows",
+      "description": "Ephapax Cartridge \u2014 Proof-compiler query tools for formal verification workflows",
       "tier": "Ayo",
       "domain": "Formal Verification",
       "category": "domain",
@@ -790,7 +790,7 @@
     {
       "name": "ffmpeg-mcp",
       "version": "0.1.0",
-      "description": "Local FFmpeg gateway — probe metadata, transcode formats, extract audio, extract frames, concatenate, trim. Glue between whisper / replicate / browser screenshots. Local-only — requires host ffmpeg binary; not Worker-compatible.",
+      "description": "Local FFmpeg gateway \u2014 probe metadata, transcode formats, extract audio, extract frames, concatenate, trim. Glue between whisper / replicate / browser screenshots. Local-only \u2014 requires host ffmpeg binary; not Worker-compatible.",
       "tier": "Teranga",
       "domain": "multimodal",
       "category": "domain",
@@ -808,7 +808,7 @@
     {
       "name": "fireflag-mcp",
       "version": "1.0.0",
-      "description": "Fireflag Cartridge — Extension-to-MCP mapping and discovery tools",
+      "description": "Fireflag Cartridge \u2014 Extension-to-MCP mapping and discovery tools",
       "tier": "Ayo",
       "domain": "Developer Tools",
       "category": "domain",
@@ -950,7 +950,7 @@
     {
       "name": "github-api-mcp",
       "version": "0.1.0",
-      "description": "GitHub REST API — repos, issues, PRs, search",
+      "description": "GitHub REST API \u2014 repos, issues, PRs, search",
       "tier": "Ayo",
       "domain": "development",
       "category": "domain",
@@ -968,7 +968,7 @@
     {
       "name": "gitlab-api-mcp",
       "version": "0.1.0",
-      "description": "GitLab REST API — projects, issues, MRs",
+      "description": "GitLab REST API \u2014 projects, issues, MRs",
       "tier": "Ayo",
       "domain": "development",
       "category": "domain",
@@ -982,6 +982,25 @@
       "group": "domains",
       "bucket": "development",
       "path": "cartridges/domains/development/gitlab-api-mcp"
+    },
+    {
+      "name": "glasswork-mcp",
+      "version": "0.1.0",
+      "description": "Cytoville Glasswork art-pack creative exchange: granular parameter manipulation, WCAG contrast reporting, colour-vision simulation, receipt-chained command log",
+      "tier": "Ayo",
+      "domain": "gaming",
+      "category": "domain",
+      "protocols": [
+        "MCP",
+        "REST",
+        "GraphQL"
+      ],
+      "auth": "none",
+      "toolCount": 14,
+      "available": false,
+      "group": "domains",
+      "bucket": "gaming",
+      "path": "cartridges/domains/gaming/glasswork-mcp"
     },
     {
       "name": "google-docs-mcp",
@@ -1058,7 +1077,7 @@
     {
       "name": "hesiod-mcp",
       "version": "1.0.0",
-      "description": "DNS lookup cartridge — query DNS records via MCP tools",
+      "description": "DNS lookup cartridge \u2014 query DNS records via MCP tools",
       "tier": "Ayo",
       "domain": "Infrastructure",
       "category": "domain",
@@ -1146,7 +1165,7 @@
     {
       "name": "iac-mcp",
       "version": "0.1.0",
-      "description": "Infrastructure-as-Code gateway. Manages Terraform/OpenTofu plan→apply→destroy lifecycle with state machine enforcement.",
+      "description": "Infrastructure-as-Code gateway. Manages Terraform/OpenTofu plan\u2192apply\u2192destroy lifecycle with state machine enforcement.",
       "tier": "Ayo",
       "domain": "Infrastructure",
       "category": "domain",
@@ -1327,7 +1346,7 @@
     {
       "name": "linear-mcp",
       "version": "0.2.0",
-      "description": "Linear and related services — issues, comments, projects, milestones, teams, cycles, labels, workflow states, users, documents, initiatives and attachments over the Linear GraphQL API",
+      "description": "Linear and related services \u2014 issues, comments, projects, milestones, teams, cycles, labels, workflow states, users, documents, initiatives and attachments over the Linear GraphQL API",
       "tier": "Ayo",
       "domain": "project-management",
       "category": "domain",
@@ -1363,7 +1382,7 @@
     {
       "name": "local-coord-mcp",
       "version": "0.9.0",
-      "description": "Localhost multi-instance coordination — peer discovery, message passing, and task claiming for parallel AI sessions on the same machine",
+      "description": "Localhost multi-instance coordination \u2014 peer discovery, message passing, and task claiming for parallel AI sessions on the same machine",
       "tier": "Ayo",
       "domain": "ai",
       "category": "cross-cutting",
@@ -1649,7 +1668,7 @@
     {
       "name": "observe-mcp",
       "version": "0.1.0",
-      "description": "Unified observability — metrics, logs, traces (Prometheus, Grafana, Loki, Jaeger)",
+      "description": "Unified observability \u2014 metrics, logs, traces (Prometheus, Grafana, Loki, Jaeger)",
       "tier": "Ayo",
       "domain": "observability",
       "category": "domain",
@@ -1793,7 +1812,7 @@
     {
       "name": "pinecone-mcp",
       "version": "0.1.0",
-      "description": "Pinecone hosted vector DB — serverless indexes, upsert, similarity search, namespaces, metadata filtering.",
+      "description": "Pinecone hosted vector DB \u2014 serverless indexes, upsert, similarity search, namespaces, metadata filtering.",
       "tier": "Teranga",
       "domain": "vector",
       "category": "domain",
@@ -1918,7 +1937,7 @@
     {
       "name": "qdrant-mcp",
       "version": "0.1.0",
-      "description": "Qdrant vector DB — Rust-native; payloads + filtering; sparse + dense vectors; self-host or Qdrant Cloud.",
+      "description": "Qdrant vector DB \u2014 Rust-native; payloads + filtering; sparse + dense vectors; self-host or Qdrant Cloud.",
       "tier": "Teranga",
       "domain": "vector",
       "category": "domain",
@@ -2026,7 +2045,7 @@
     {
       "name": "replicate-mcp",
       "version": "0.1.0",
-      "description": "Replicate hosted ML models — image generation (Stable Diffusion, FLUX), video (Veo, Kling), upscaling, vision (LLaVA), audio (MusicGen). Async prediction model with polling.",
+      "description": "Replicate hosted ML models \u2014 image generation (Stable Diffusion, FLUX), video (Veo, Kling), upscaling, vision (LLaVA), audio (MusicGen). Async prediction model with polling.",
       "tier": "Teranga",
       "domain": "multimodal",
       "category": "domain",
@@ -2080,7 +2099,7 @@
     {
       "name": "rokur-mcp",
       "version": "0.1.0",
-      "description": "Rokur — Svalinn secrets GUI authorisation layer",
+      "description": "Rokur \u2014 Svalinn secrets GUI authorisation layer",
       "tier": "Ayo",
       "domain": "security",
       "category": "domain",
@@ -2098,7 +2117,7 @@
     {
       "name": "sanctify-mcp",
       "version": "1.0.0",
-      "description": "Sanctify Cartridge — PHP lint and deviation detection tools",
+      "description": "Sanctify Cartridge \u2014 PHP lint and deviation detection tools",
       "tier": "Ayo",
       "domain": "Code Quality",
       "category": "domain",
@@ -2400,7 +2419,7 @@
     {
       "name": "ums-mcp",
       "version": "0.1.0",
-      "description": "Universal Map Specification — level editor and validator",
+      "description": "Universal Map Specification \u2014 level editor and validator",
       "tier": "Ayo",
       "domain": "gaming",
       "category": "domain",
@@ -2490,7 +2509,7 @@
     {
       "name": "weaviate-mcp",
       "version": "0.1.0",
-      "description": "Weaviate vector DB — hybrid (vector + BM25 + filter) search, schema-driven classes, modular vectorisers; self-host or cloud.",
+      "description": "Weaviate vector DB \u2014 hybrid (vector + BM25 + filter) search, schema-driven classes, modular vectorisers; self-host or cloud.",
       "tier": "Teranga",
       "domain": "vector",
       "category": "domain",
