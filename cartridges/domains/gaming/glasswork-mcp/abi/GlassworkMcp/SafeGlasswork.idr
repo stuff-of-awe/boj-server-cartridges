@@ -118,6 +118,12 @@ thresholdPerCent Graphics3To1 = 300
 thresholdPerCent AA45To1      = 450
 thresholdPerCent AAA7To1      = 700
 
+||| Transitivity of LTE, by induction on both proofs.
+public export
+lteTrans : LTE n m -> LTE m o -> LTE n o
+lteTrans LTEZero _ = LTEZero
+lteTrans (LTESucc p) (LTESucc q) = LTESucc (lteTrans p q)
+
 ||| Passing a stronger level implies passing a weaker one, given the
 ||| threshold ordering. Stated as the two step lemmas; transitivity is
 ||| by composition.
@@ -125,13 +131,13 @@ public export
 aaaImpliesAA : (ratioPerCent : Nat) ->
                LTE (thresholdPerCent AAA7To1) ratioPerCent ->
                LTE (thresholdPerCent AA45To1) ratioPerCent
-aaaImpliesAA _ prf = lteTransitive (lteAddRight 450 {m = 250}) prf
+aaaImpliesAA _ prf = lteTrans (lteAddRight 450 {m = 250}) prf
 
 public export
 aaImpliesGraphics : (ratioPerCent : Nat) ->
                     LTE (thresholdPerCent AA45To1) ratioPerCent ->
                     LTE (thresholdPerCent Graphics3To1) ratioPerCent
-aaImpliesGraphics _ prf = lteTransitive (lteAddRight 300 {m = 150}) prf
+aaImpliesGraphics _ prf = lteTrans (lteAddRight 300 {m = 150}) prf
 
 -- ═══════════════════════════════════════════════════════════════════════
 -- Receipt chaining
