@@ -1,0 +1,8 @@
+package glasswork-mcp
+version = 0.1.0
+authors = "Jonathan D.A. Jewell"
+maintainers = "j.d.a.jewell@open.ac.uk"
+license = "MPL-2.0"
+brief = "Verified invariants for the Glasswork creative-exchange cartridge"
+sourcedir = "."
+modules = GlassworkMcp.SafeGlasswork
