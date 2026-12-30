@@ -1,0 +1,8 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+= glasswork-mcp adapter (Zig)
+
+Intended loopback API surface fronting the FFI. Per
+`docs/known-issues/adapters.adoc` this layer does not currently build
+across the tree and is not covered by CI; this cartridge follows the
+tree honestly rather than claiming a working adapter.
