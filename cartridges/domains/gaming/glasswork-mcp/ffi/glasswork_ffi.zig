@@ -62,8 +62,8 @@ fn luminance(r: u8, g: u8, b: u8) f64 {
 /// WCAG contrast ratio, per-cent (450 means 4.50:1), between two
 /// 0xRRGGBB colours.
 pub export fn glasswork_contrast_per_cent(fg_rgb: c_int, bg_rgb: c_int) callconv(.c) c_int {
-    const fg: u32 = @bitCast(fg_rgb);
-    const bg: u32 = @bitCast(bg_rgb);
+    const fg: u32 = @intCast(fg_rgb & 0xffffff);
+    const bg: u32 = @intCast(bg_rgb & 0xffffff);
     const l1 = luminance(@truncate(fg >> 16), @truncate(fg >> 8), @truncate(fg));
     const l2 = luminance(@truncate(bg >> 16), @truncate(bg >> 8), @truncate(bg));
     const ratio = (@max(l1, l2) + 0.05) / (@min(l1, l2) + 0.05);
