@@ -20,7 +20,21 @@ pub const RC_RUNTIME_ERROR: i32 = -4;
 pub const RC_INVARIANT: i32 = -5;
 pub const RC_DENIED: i32 = -6;
 
-pub const Mutex = std.Thread.Mutex;
+/// Spinlock mutex: std.Thread.Mutex is gone in Zig 0.16, and the
+/// canonical shim carries its own. Same lock/unlock surface.
+pub const Mutex = struct {
+    locked: std.atomic.Value(bool) = std.atomic.Value(bool).init(false),
+
+    pub fn lock(self: *Mutex) void {
+        while (self.locked.cmpxchgWeak(false, true, .acquire, .monotonic) != null) {
+            std.atomic.spinLoopHint();
+        }
+    }
+
+    pub fn unlock(self: *Mutex) void {
+        self.locked.store(false, .release);
+    }
+};
 
 pub fn invokeArgsNull(
     tool_name: [*c]const u8,
