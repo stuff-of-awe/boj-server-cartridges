@@ -158,7 +158,7 @@ pub export fn boj_cartridge_invoke(
                 return failWith(out_buf, in_out_len, "{\"error\":\"value must be a number in 0..1\"}", shim.RC_BAD_ARGS);
             _ = glasswork_set_param_per_mille(@intCast(idx), per_mille);
             var body_buf: [160]u8 = undefined;
-            const body = std.fmt.bufPrint(&body_buf, "{{\"result\":{{\"applied\":true,\"param\":{d},\"perMille\":{d}}}}}}", .{ idx, per_mille }) catch
+            const body = std.fmt.bufPrint(&body_buf, "{{\"result\":{{\"applied\":true,\"param\":{d},\"perMille\":{d}}}}}", .{ idx, per_mille }) catch
                 return shim.RC_RUNTIME_ERROR;
             return shim.writeResult(out_buf, in_out_len, body);
         }
@@ -168,7 +168,7 @@ pub export fn boj_cartridge_invoke(
         const snap = params_per_mille;
         params_mu.unlock();
         var body_buf: [256]u8 = undefined;
-        const body = std.fmt.bufPrint(&body_buf, "{{\"result\":{{\"perMille\":{{\"boundarySharpness\":{d},\"colourContrast\":{d},\"phaseGradientGlow\":{d},\"dimnessLift\":{d},\"glassOpacity\":{d}}}}}}}}", .{ snap[0], snap[1], snap[2], snap[3], snap[4] }) catch
+        const body = std.fmt.bufPrint(&body_buf, "{{\"result\":{{\"perMille\":{{\"boundarySharpness\":{d},\"colourContrast\":{d},\"phaseGradientGlow\":{d},\"dimnessLift\":{d},\"glassOpacity\":{d}}}}}}}", .{ snap[0], snap[1], snap[2], snap[3], snap[4] }) catch
             return shim.RC_RUNTIME_ERROR;
         return shim.writeResult(out_buf, in_out_len, body);
     }
