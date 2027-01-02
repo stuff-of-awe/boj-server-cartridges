@@ -108,24 +108,77 @@ const tools = [_][]const u8{
     "glasswork_graphql",
 };
 
-/// Dispatch by tool name. The native layer acknowledges the declared
-/// surface and reports where the full logic lives; parameter and
-/// contrast calls are available as direct symbols above.
+/// Extract "value": <number> from flat JSON args as per-mille 0..1000.
+/// Null when absent, unparsable or out of range (refusal, not clamping).
+fn valuePerMille(args: []const u8) ?u16 {
+    const key = std.mem.indexOf(u8, args, "\"value\"") orelse return null;
+    const colon = std.mem.indexOfScalarPos(u8, args, key, ':') orelse return null;
+    var i = colon + 1;
+    while (i < args.len and (args[i] == ' ' or args[i] == '\t')) i += 1;
+    const start = i;
+    while (i < args.len and (std.ascii.isDigit(args[i]) or args[i] == '.' or
+        args[i] == 'e' or args[i] == 'E' or args[i] == '+' or args[i] == '-')) i += 1;
+    if (i == start) return null;
+    const v = std.fmt.parseFloat(f64, args[start..i]) catch return null;
+    if (!(v >= 0.0 and v <= 1.0)) return null;
+    return @intFromFloat(@round(v * 1000.0));
+}
+
+fn failWith(out_buf: [*c]u8, in_out_len: [*c]usize, body: []const u8, rc: i32) i32 {
+    const written = shim.writeResult(out_buf, in_out_len, body);
+    return if (written == shim.RC_SUCCESS) rc else written;
+}
+
+/// Dispatch by tool name. The native layer executes what it truly
+/// carries (the five global setters, get_state, reset) and refuses
+/// the rest loudly with RC_RUNTIME_ERROR: returning success for work
+/// not done would be a false receipt. Full logic lives in mod.js.
 pub export fn boj_cartridge_invoke(
     tool_name: [*c]const u8,
     json_args: [*c]const u8,
     out_buf: [*c]u8,
     in_out_len: [*c]usize,
 ) callconv(.c) i32 {
-    _ = json_args;
     if (shim.invokeArgsNull(tool_name, out_buf, in_out_len)) return shim.RC_BAD_ARGS;
+    const args: []const u8 = if (json_args == null) "" else std.mem.sliceTo(json_args, 0);
+
+    const setters = [_][]const u8{
+        "glasswork_set_boundary_sharpness",
+        "glasswork_set_colour_contrast",
+        "glasswork_set_phase_gradient_glow",
+        "glasswork_set_dimness_lift",
+        "glasswork_set_glass_opacity",
+    };
+    for (setters, 0..) |t, idx| {
+        if (shim.toolIs(tool_name, t)) {
+            if (std.mem.indexOf(u8, args, "\"FACILITY\"") != null) {
+                return failWith(out_buf, in_out_len, "{\"error\":\"per-facility scope is not carried natively; use mod.js\"}", shim.RC_RUNTIME_ERROR);
+            }
+            const per_mille = valuePerMille(args) orelse
+                return failWith(out_buf, in_out_len, "{\"error\":\"value must be a number in 0..1\"}", shim.RC_BAD_ARGS);
+            _ = glasswork_set_param_per_mille(@intCast(idx), per_mille);
+            var body_buf: [160]u8 = undefined;
+            const body = std.fmt.bufPrint(&body_buf, "{{\"result\":{{\"applied\":true,\"param\":{d},\"perMille\":{d}}}}}}", .{ idx, per_mille }) catch
+                return shim.RC_RUNTIME_ERROR;
+            return shim.writeResult(out_buf, in_out_len, body);
+        }
+    }
+    if (shim.toolIs(tool_name, "glasswork_get_state")) {
+        params_mu.lock();
+        const snap = params_per_mille;
+        params_mu.unlock();
+        var body_buf: [256]u8 = undefined;
+        const body = std.fmt.bufPrint(&body_buf, "{{\"result\":{{\"perMille\":{{\"boundarySharpness\":{d},\"colourContrast\":{d},\"phaseGradientGlow\":{d},\"dimnessLift\":{d},\"glassOpacity\":{d}}}}}}}}", .{ snap[0], snap[1], snap[2], snap[3], snap[4] }) catch
+            return shim.RC_RUNTIME_ERROR;
+        return shim.writeResult(out_buf, in_out_len, body);
+    }
+    if (shim.toolIs(tool_name, "glasswork_reset")) {
+        glasswork_reset_params();
+        return shim.writeResult(out_buf, in_out_len, "{\"result\":{\"applied\":true,\"reset\":true}}");
+    }
     for (tools) |t| {
         if (shim.toolIs(tool_name, t)) {
-            return shim.writeResult(
-                out_buf,
-                in_out_len,
-                "{\"result\":{\"status\":\"acknowledged\",\"logic\":\"mod.js\",\"native\":\"glasswork_set_param_per_mille/glasswork_contrast_per_cent\"}}",
-            );
+            return failWith(out_buf, in_out_len, "{\"error\":\"not executed natively; full logic lives in mod.js\"}", shim.RC_RUNTIME_ERROR);
         }
     }
     return shim.RC_UNKNOWN_TOOL;
@@ -154,13 +207,30 @@ test "boj_cartridge_name returns glasswork-mcp" {
     try std.testing.expectEqualStrings("glasswork-mcp", std.mem.span(boj_cartridge_name()));
 }
 
-test "invoke: each declared tool succeeds, unknown returns -1" {
-    var buf: [256]u8 = undefined;
-    for (tools) |t| {
-        var len: usize = buf.len;
-        try std.testing.expectEqual(@as(i32, 0), boj_cartridge_invoke(t.ptr, "{}", &buf, &len));
-    }
+test "invoke: native tools execute, the rest refuse loudly, unknown returns -1" {
+    glasswork_reset_params();
+    var buf: [512]u8 = undefined;
     var len: usize = buf.len;
+    // Setter truly sets: 0.65 must land as 650 per-mille, not 0.
+    try std.testing.expectEqual(@as(i32, 0), boj_cartridge_invoke("glasswork_set_colour_contrast", "{\"value\":0.65}", &buf, &len));
+    try std.testing.expectEqual(@as(c_int, 650), glasswork_get_param_per_mille(1));
+    len = buf.len;
+    try std.testing.expectEqual(@as(i32, 0), boj_cartridge_invoke("glasswork_get_state", "{}", &buf, &len));
+    try std.testing.expect(std.mem.indexOf(u8, buf[0..len], "\"colourContrast\":650") != null);
+    len = buf.len;
+    try std.testing.expectEqual(@as(i32, 0), boj_cartridge_invoke("glasswork_reset", "{}", &buf, &len));
+    try std.testing.expectEqual(@as(c_int, 500), glasswork_get_param_per_mille(1));
+    // Declared but not native: loud refusal, never a success receipt.
+    for ([_][]const u8{ "glasswork_wcag_report", "glasswork_graphql", "glasswork_undo" }) |t| {
+        len = buf.len;
+        try std.testing.expectEqual(shim.RC_RUNTIME_ERROR, boj_cartridge_invoke(t.ptr, "{}", &buf, &len));
+    }
+    // Per-facility scope and bad values are refused too.
+    len = buf.len;
+    try std.testing.expectEqual(shim.RC_RUNTIME_ERROR, boj_cartridge_invoke("glasswork_set_dimness_lift", "{\"scope\":\"FACILITY\",\"facility\":\"SOLAR_PLANT\",\"value\":0.9}", &buf, &len));
+    len = buf.len;
+    try std.testing.expectEqual(shim.RC_BAD_ARGS, boj_cartridge_invoke("glasswork_set_dimness_lift", "{\"value\":2}", &buf, &len));
+    len = buf.len;
     try std.testing.expectEqual(@as(i32, -1), boj_cartridge_invoke("nope", "{}", &buf, &len));
 }
 

@@ -13,6 +13,10 @@ zig build
 zig build test
 ----
 
-Note: `cartridge_shim.zig` here was written from the ADR-0006 contract
-and is expected to be synced byte-identical to the canonical shim with
-`tools/sync_cartridge_shim.sh` before merge.
+`cartridge_shim.zig` is synced byte-identical to the canonical shim
+(`tools/sync_cartridge_shim.sh --check` reports 0 drifted).
+
+Native `boj_cartridge_invoke` executes the five global setters,
+`glasswork_get_state` and `glasswork_reset`, and refuses every other
+declared tool loudly with `RC_RUNTIME_ERROR` rather than returning a
+success acknowledgement for work it did not do.

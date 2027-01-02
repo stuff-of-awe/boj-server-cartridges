@@ -93,6 +93,17 @@ function background() {
   return [10 + d * 26, 16 + d * 34, 44 + d * 52];
 }
 
+// The colour a user actually receives: channels clamped to 0..255 and
+// rounded, exactly as rgbHex renders them. Verdicts must be computed
+// from this, never from out-of-range intermediates.
+const clampColour = (c) => c.map((v) => Math.round(Math.max(0, Math.min(255, v))));
+
+// Background under the same vision simulation as the foreground, so a
+// simulated report compares both colours as simulated.
+function displayedBackground() {
+  return clampColour(simulate(background()));
+}
+
 function paramFor(facilityId, param) {
   return state.perFacility[facilityId]?.[param] ?? state.params[param];
 }
@@ -112,12 +123,12 @@ export function displayedColour(facilityId) {
   c = c.map((v) => v + (255 - v) * dim * 0.35);
   const fix = state.fixes[facilityId] ?? 0;
   if (fix) c = c.map((v) => v + (255 - v) * fix);
-  return simulate(c);
+  return clampColour(simulate(c));
 }
 
 export function facilityState(f) {
   const c = displayedColour(f.id);
-  const ratio = contrastRatio(c, background());
+  const ratio = contrastRatio(c, displayedBackground());
   return {
     facility: f.id,
     name: f.name,
@@ -172,6 +183,9 @@ function setParam(param, args) {
       state.perFacility[args.facility] = { ...state.perFacility[args.facility], [param]: value };
     } else {
       state.params[param] = value;
+      // ALL means all: a retained facility override would otherwise
+      // keep that facility at its old value, contradicting the tool.
+      for (const id of Object.keys(state.perFacility)) delete state.perFacility[id][param];
     }
   });
 }
@@ -187,7 +201,7 @@ function autoFix(args) {
       let fix = state.fixes[f.id] ?? 0;
       for (let i = 0; i < 60; i++) {
         state.fixes[f.id] = fix;
-        if (contrastRatio(displayedColour(f.id), background()) >= level) break;
+        if (contrastRatio(displayedColour(f.id), displayedBackground()) >= level) break;
         fix = Math.min(0.95, fix + 0.025);
       }
       state.fixes[f.id] = fix;
@@ -281,7 +295,21 @@ function dispatch(toolName, args = {}) {
 // for hosts with a transport; this module emits receipts synchronously.
 const GRAPHQL_FIELDS = {
   glasswork: () => currentState(),
-  wcagReport: (a) => handleToolSync("glasswork_wcag_report", a),
+  wcagReport: (a) => {
+    const level = a.level ?? "AA_4_5_TO_1";
+    if (!WCAG_LEVELS[level]) throw new Error(`unknown WCAG level: ${level}`);
+    return FACILITIES.map((f) => {
+      const s = facilityState(f);
+      return {
+        facility: s.facility,
+        name: s.name,
+        colour: s.colour,
+        contrastAgainstBackground: s.contrastAgainstBackground,
+        passes: s.passes,
+        params: s.params,
+      };
+    });
+  },
   commandLog: (a) => handleToolSync("glasswork_command_log", a).receipts,
   setBoundarySharpness: (a) => setParam("boundarySharpness", a),
   setColourContrast: (a) => setParam("colourContrast", a),
@@ -307,35 +335,171 @@ export async function handleTool(toolName, args = {}) {
 
 function parseGraphQLArgs(text, variables) {
   const args = {};
-  const re = /(\w+)\s*:\s*(\$?\w+|"[^"]*"|-?[\d.]+)/g;
+  // Numeric literals first: otherwise \w+ eats the integer prefix of
+  // 0.65 and the setter silently receives 0.
+  const re = /(\w+)\s*:\s*(-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?|\$?\w+|"[^"]*")/g;
   let m;
   while ((m = re.exec(text))) {
     const [, key, raw] = m;
     if (raw.startsWith("$")) args[key] = variables[raw.slice(1)];
     else if (raw.startsWith('"')) args[key] = raw.slice(1, -1);
-    else if (/^-?[\d.]+$/.test(raw)) args[key] = Number(raw);
+    else if (/^-?\d/.test(raw)) args[key] = Number(raw);
     else args[key] = raw; // enum literal
   }
   return args;
 }
 
+const QUERY_FIELDS = new Set(["glasswork", "wcagReport", "commandLog"]);
+const MUTATION_FIELDS = new Set(Object.keys(GRAPHQL_FIELDS).filter((f) => !QUERY_FIELDS.has(f)));
+
+// Strip comments and string contents (keeping string delimiters out of
+// the scan) so field names inside them can never dispatch.
+function stripCommentsAndStrings(text) {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (ch === "#") {
+      while (i < text.length && text[i] !== "\n") i++;
+      out += "\n";
+    } else if (ch === '"') {
+      // Keep the literal (arguments need it) but mark it so the field
+      // scanner, which only reads top-level selections, never sees it
+      // as a field: it sits inside parentheses and is skipped there.
+      let j = i + 1;
+      while (j < text.length && text[j] !== '"') {
+        if (text[j] === "\\") j++;
+        j++;
+      }
+      out += text.slice(i, j + 1);
+      i = j;
+    } else {
+      out += ch;
+    }
+  }
+  return out;
+}
+
+// Top-level selections of one selection set: [{ alias, field, argText }].
+// Nested selection sets and argument lists are skipped as balanced
+// spans, so only actual selections dispatch, never operation names,
+// comments, literals or sub-field names.
+function topLevelSelections(body) {
+  const selections = [];
+  let i = 0;
+  const skipBalanced = (open, close) => {
+    let depth = 0;
+    let start = i;
+    while (i < body.length) {
+      const ch = body[i];
+      if (ch === '"') {
+        i++;
+        while (i < body.length && body[i] !== '"') {
+          if (body[i] === "\\") i++;
+          i++;
+        }
+      } else if (ch === open) depth++;
+      else if (ch === close) {
+        depth--;
+        if (depth === 0) {
+          const inner = body.slice(start + 1, i);
+          i++;
+          return inner;
+        }
+      }
+      i++;
+    }
+    throw new Error(`unbalanced ${open}${close} in GraphQL document`);
+  };
+  while (i < body.length) {
+    const ch = body[i];
+    if (/[\s,]/.test(ch)) {
+      i++;
+      continue;
+    }
+    if (ch === ".") throw new Error("fragments are not supported by this executor");
+    if (ch === "@") throw new Error("directives are not supported by this executor");
+    const nameMatch = /^[_A-Za-z][_0-9A-Za-z]*/.exec(body.slice(i));
+    if (!nameMatch) throw new Error(`unexpected character in selection set: ${ch}`);
+    let field = nameMatch[0];
+    let alias = null;
+    i += field.length;
+    const colon = /^\s*:\s*/.exec(body.slice(i));
+    if (colon) {
+      alias = field;
+      i += colon[0].length;
+      const real = /^[_A-Za-z][_0-9A-Za-z]*/.exec(body.slice(i));
+      if (!real) throw new Error("expected field name after alias");
+      field = real[0];
+      i += field.length;
+    }
+    let argText = "";
+    const ws = /^\s*/.exec(body.slice(i));
+    i += ws[0].length;
+    if (body[i] === "(") argText = skipBalanced("(", ")");
+    const ws2 = /^\s*/.exec(body.slice(i));
+    i += ws2[0].length;
+    if (body[i] === "{") skipBalanced("{", "}");
+    selections.push({ alias, field, argText });
+  }
+  return selections;
+}
+
 export function executeGraphQL(query, variables = {}) {
   const data = {};
   const errors = [];
-  const names = Object.keys(GRAPHQL_FIELDS).join("|");
-  const fieldRe = new RegExp("\\b(" + names + ")\\b\\s*(\\(([^)]*)\\))?", "g");
-  const seen = new Set();
-  let m;
-  while ((m = fieldRe.exec(query))) {
-    const [, field, , argText] = m;
-    if (seen.has(field)) continue;
-    seen.add(field);
-    try {
-      data[field] = GRAPHQL_FIELDS[field](parseGraphQLArgs(argText ?? "", variables));
-    } catch (e) {
-      errors.push({ message: e.message, path: [field] });
+  try {
+    const text = stripCommentsAndStrings(String(query ?? ""));
+    const head = /^\s*(?:(query|mutation|subscription)\b)?\s*([_A-Za-z][_0-9A-Za-z]*)?\s*(\([^)]*\))?\s*\{/.exec(text);
+    if (!head) throw new Error("no recognised Glasswork field in query");
+    const operation = head[1] ?? "query";
+    if (operation === "subscription")
+      throw new Error("subscriptions need a host transport; this module emits receipts synchronously");
+    // The selection set is the balanced span starting at head's brace.
+    const braceAt = head[0].length - 1;
+    let depth = 0;
+    let end = -1;
+    for (let i = braceAt; i < text.length; i++) {
+      const ch = text[i];
+      if (ch === '"') {
+        i++;
+        while (i < text.length && text[i] !== '"') {
+          if (text[i] === "\\") i++;
+          i++;
+        }
+      } else if (ch === "{") depth++;
+      else if (ch === "}") {
+        depth--;
+        if (depth === 0) {
+          end = i;
+          break;
+        }
+      }
     }
+    if (end < 0) throw new Error("unbalanced braces in GraphQL document");
+    const allowed = operation === "mutation" ? MUTATION_FIELDS : QUERY_FIELDS;
+    const selections = topLevelSelections(text.slice(braceAt + 1, end));
+    if (!selections.length) throw new Error("no recognised Glasswork field in query");
+    for (const { alias, field, argText } of selections) {
+      const key = alias ?? field;
+      if (!GRAPHQL_FIELDS[field]) {
+        errors.push({ message: `unknown field: ${field}`, path: [key] });
+        continue;
+      }
+      if (!allowed.has(field)) {
+        errors.push({
+          message: `${field} is a ${operation === "mutation" ? "query" : "mutation"} field and cannot run in a ${operation}`,
+          path: [key],
+        });
+        continue;
+      }
+      try {
+        data[key] = GRAPHQL_FIELDS[field](parseGraphQLArgs(argText, variables));
+      } catch (e) {
+        errors.push({ message: e.message, path: [key] });
+      }
+    }
+  } catch (e) {
+    errors.push({ message: e.message });
   }
-  if (!seen.size) errors.push({ message: "no recognised Glasswork field in query" });
   return errors.length ? { data, errors } : { data };
 }
