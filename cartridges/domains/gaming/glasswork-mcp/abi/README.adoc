@@ -1,0 +1,13 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+= glasswork-mcp ABI (Idris2)
+
+`GlassworkMcp/SafeGlasswork.idr` carries the verified invariants:
+ratio bounds (per-mille, refusal not clamping), explicit scope, WCAG
+level ordering, and receipt chaining with gaps unrepresentable.
+`%default total`; no `believe_me`, `postulate` or `assert_total`.
+
+[source,bash]
+----
+idris2 --check GlassworkMcp/SafeGlasswork.idr
+----

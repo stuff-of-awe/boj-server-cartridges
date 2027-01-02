@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+= glasswork-mcp FFI (Zig)
+
+C-ABI layer: ADR-0006 five-symbol dispatch, per-mille parameter state
+with refusal (not clamping) outside 0..1000, and WCAG contrast
+arithmetic in per-cent. Full creative-exchange logic lives in
+`../mod.js`.
+
+[source,bash]
+----
+zig build
+zig build test
+----
+
+`cartridge_shim.zig` is synced byte-identical to the canonical shim
+(`tools/sync_cartridge_shim.sh --check` reports 0 drifted).
+
+Native `boj_cartridge_invoke` executes the five global setters,
+`glasswork_get_state` and `glasswork_reset`, and refuses every other
+declared tool loudly with `RC_RUNTIME_ERROR` rather than returning a
+success acknowledgement for work it did not do.

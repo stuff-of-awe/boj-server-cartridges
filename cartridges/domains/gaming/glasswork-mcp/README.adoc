@@ -1,0 +1,101 @@
+// SPDX-License-Identifier: CC-BY-SA-4.0
+// Copyright (c) 2026 Jonathan D.A. Jewell (hyperpolymath) <j.d.a.jewell@open.ac.uk>
+= glasswork-mcp
+Jonathan D.A. Jewell <j.d.a.jewell@open.ac.uk>
+:spdx: MPL-2.0
+:tier: Ayo
+:domain: gaming
+:protocols: MCP, REST, GraphQL
+
+== Overview
+
+Creative-exchange API for the Cytoville Glasswork art pack. Every
+manipulation proposed for the pack is one typed, granular command:
+boundary sharpness, colour contrast, phase-gradient edge glow,
+dimness/darkness lift and glass opacity, each applicable to all eleven
+Cytoville facilities or to one named facility. Scope is always explicit,
+never implied, and there is no free-form settings blob.
+
+Accessibility layer in the manner of Adobe Color's tools: live WCAG
+contrast ratios per facility colour against the glass background,
+checked against 3:1 (large graphics), 4.5:1 (AA) and 7:1 (AAA);
+colour-vision simulation (protanopia, deuteranopia, tritanopia,
+achromatopsia) with ratios recomputed under the simulation; and
+auto-fix, which raises lightness in small steps until a facility passes
+the chosen level.
+
+Beyond plain GraphQL: every command returns a receipt, a SHA-256 of the
+canonical command chained to the previous receipt. The receipt sequence
+is the exploration history: replayable on another machine, diffable
+between two explorers, undoable one step at a time.
+
+== Tools (14)
+
+[cols="2,4"]
+|===
+| Tool | Description
+
+| `glasswork_set_boundary_sharpness` | Boundary sharpness 0..1, all or one facility.
+| `glasswork_set_colour_contrast` | Colour contrast 0..1, all or one facility.
+| `glasswork_set_phase_gradient_glow` | Phase-gradient edge glow 0..1, all or one facility.
+| `glasswork_set_dimness_lift` | Dimness/darkness lift 0..1, all or one facility.
+| `glasswork_set_glass_opacity` | Glass opacity 0..1, all or one facility.
+| `glasswork_get_state` | Full state: parameters, colours, WCAG verdicts, receipts.
+| `glasswork_wcag_report` | WCAG contrast report per facility at a chosen level.
+| `glasswork_set_facility_colour` | Set one facility base colour (`#rrggbb`).
+| `glasswork_simulate_vision` | Colour-vision simulation for display and reporting.
+| `glasswork_auto_fix_contrast` | Raise lightness until facilities pass the WCAG level.
+| `glasswork_command_log` | Receipt-chained command log.
+| `glasswork_undo` | Undo to before a receipt.
+| `glasswork_reset` | Reset to defaults, receipted.
+| `glasswork_graphql` | Execute the named fields of `schema.graphql`.
+|===
+
+== Architecture
+
+Three-layer stack per the BoJ cartridge standard:
+
+[cols="1,1,3"]
+|===
+| Layer | Language | Purpose
+
+| ABI    | Idris2 | Verified invariants: ratio bounds, scope discipline, receipt chaining, WCAG level ordering.
+| FFI    | Zig    | C-ABI five-symbol dispatch surface (ADR-0006), parameter state and WCAG arithmetic.
+| Adapter| Zig    | Adapter bridge to the BoJ unified adapter protocol. See the repo known-issues note: this layer does not currently build across the tree.
+|===
+
+`mod.js` is the self-contained JS entry point: state, manipulations,
+WCAG arithmetic, vision simulation, receipts and the GraphQL field
+executor live there and are covered by `tests/mod.test.js`
+(`node --test tests/mod.test.js`, 10 tests).
+
+== Honest limits
+
+* The GraphQL executor recognises this schema's own named fields and
+  their scalar/enum arguments. It is not a general GraphQL engine, and
+  subscriptions need a host transport this module does not provide.
+* Facility colours and positions are Cytoville's own location data. The
+  Glasswork pack pictures themselves are not in this repository; this
+  cartridge manipulates parameters and colours, not artwork files.
+* State is in-memory per process. The receipt log is the durable form:
+  replay it to reconstruct a session.
+
+== Building
+
+[source,bash]
+----
+# JS entry point tests
+node --test tests/mod.test.js
+
+# ABI (Idris2)
+cd abi && idris2 --check GlassworkMcp/SafeGlasswork.idr
+
+# FFI (Zig)
+cd ffi && zig build
+cd ffi && zig build test
+----
+
+== Status
+
+Alpha (CRG D). Cartridge metadata declared in `cartridge.json`; 14
+tool(s) exposed. Not yet dogfooded externally.

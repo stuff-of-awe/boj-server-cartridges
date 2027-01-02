@@ -1,6 +1,6 @@
 {
   "schema": "boj-site-catalog/v1",
-  "generated": "2026-12-25",
+  "generated": "2026-12-30",
   "registry": "https://github.com/hyperpolymath/boj-server-cartridges",
   "cartridges": [
     {
@@ -982,6 +982,25 @@
       "group": "domains",
       "bucket": "development",
       "path": "cartridges/domains/development/gitlab-api-mcp"
+    },
+    {
+      "name": "glasswork-mcp",
+      "version": "0.1.0",
+      "description": "Cytoville Glasswork art-pack creative exchange: granular parameter manipulation, WCAG contrast reporting, colour-vision simulation, receipt-chained command log",
+      "tier": "Ayo",
+      "domain": "gaming",
+      "category": "domain",
+      "protocols": [
+        "MCP",
+        "REST",
+        "GraphQL"
+      ],
+      "auth": "none",
+      "toolCount": 14,
+      "available": false,
+      "group": "domains",
+      "bucket": "gaming",
+      "path": "cartridges/domains/gaming/glasswork-mcp"
     },
     {
       "name": "google-docs-mcp",
